@@ -440,8 +440,6 @@ void IRAM_ATTR usb_process_setup_data(usb_setup_t setup) {
     // esp_rom_printf("r %u %u\n", setup.bm_request_type, setup.b_request);
 }
 
-
-
 void IRAM_ATTR usb_process_data(uint8_t ch, uint8_t* data, uint32_t len) {
     usb_state.data_ch = ch;
 
@@ -492,12 +490,6 @@ void IRAM_ATTR usb_process_in(uint8_t* data, uint32_t len) {
         }
 
         usb_send_data(usb_state.resp_buf + usb_state.resp_off, size);
-
-        usb_state.resp_off += size;
-        if (usb_state.resp_off == usb_state.resp_len) {
-            usb_state.resp_len = 0;
-            usb_state.resp_off = 0;
-        }
     } else {
         if (msg[test / 2] == 0 || timer < 200) {
             timer++;
@@ -525,6 +517,19 @@ void IRAM_ATTR usb_process_in(uint8_t* data, uint32_t len) {
 }
 
 void IRAM_ATTR usb_process_ack() {
+    if (usb_state.p_setup) {
+        uint32_t size = usb_state.resp_len - usb_state.resp_off;
+        if (size > 8) {
+            size = 8;
+        }
+
+        usb_state.resp_off += size;
+        if (usb_state.resp_off == usb_state.resp_len) {
+            usb_state.resp_len = 0;
+            usb_state.resp_off = 0;
+        }
+    }
+
     if (usb_state.resp_off == usb_state.resp_len) {
         usb_state.p_setup = 0;
     }
@@ -569,6 +574,10 @@ void IRAM_ATTR usb_main(void*) {
 
         ridx++;
         ridx &= 0xF;
+
+        if (ridx == pckt_idx) {
+            recv_idx = 0;
+        }
     }
 }
 
